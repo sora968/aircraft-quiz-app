@@ -1,0 +1,391 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#1d4ed8" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Sora的复习题" />
+  <title>Sora的复习题 · 多科目随机刷题与 AI 纠错</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./assets/icon.svg" />
+  <link rel="apple-touch-icon" href="./assets/icon.svg" />
+  <link rel="stylesheet" href="./css/app.css" />
+  <link rel="stylesheet" href="./css/liquid-glass.css" />
+</head>
+<body>
+  <!-- Hidden SVG displacement filter for Liquid Glass refraction (inspired by rdev/liquid-glass-react) -->
+  <svg width="0" height="0" style="position:fixed;pointer-events:none" aria-hidden="true">
+    <defs>
+      <filter id="lg-refract" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB">
+        <feTurbulence type="fractalNoise" baseFrequency="0.014 0.018" numOctaves="2" seed="7" result="noise" />
+        <feGaussianBlur in="noise" stdDeviation="2.5" result="softNoise" />
+        <feDisplacementMap in="SourceGraphic" in2="softNoise" scale="10" xChannelSelector="R" yChannelSelector="G" result="warped" />
+        <feSpecularLighting in="softNoise" surfaceScale="2" specularConstant="0.35" specularExponent="28" lighting-color="#ffffff" result="spec">
+          <fePointLight x="-80" y="-120" z="180" />
+        </feSpecularLighting>
+        <feComposite in="spec" in2="SourceAlpha" operator="in" result="specMask" />
+        <feBlend in="warped" in2="specMask" mode="screen" />
+      </filter>
+    </defs>
+  </svg>
+
+  <!-- Ambient fluid orbs backdrop -->
+  <div class="lg-backdrop" aria-hidden="true">
+    <div class="lg-orb lg-orb-1"></div>
+    <div class="lg-orb lg-orb-2"></div>
+    <div class="lg-orb lg-orb-3"></div>
+    <div class="lg-orb lg-orb-4"></div>
+  </div>
+
+  <div class="app-shell">
+    <!-- View 1: Home -->
+    <section id="view-home" class="view active">
+      <div class="card">
+        <div class="stats-grid">
+          <div class="stat-box">
+            <div class="stat-num" id="statTotal">0</div>
+            <div class="stat-label">可用题数</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-num" id="statDone">0</div>
+            <div class="stat-label">已作答</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-num success" id="statAcc">--</div>
+            <div class="stat-label">正确率</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-num danger" id="statWrong">0</div>
+            <div class="stat-label">错题本</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="mode-grid" style="margin-bottom:12px">
+        <button class="mode-btn primary" id="btnStartObjective">
+          <span class="mode-btn-icon">🎲</span>
+          <span class="mode-btn-title">选填判随机刷题</span>
+          <span class="mode-btn-desc" id="descObjective">单选 / 多选 / 判断 / 填空</span>
+        </button>
+        <button class="mode-btn ai" id="btnStartSubjective">
+          <span class="mode-btn-icon">🤖</span>
+          <span class="mode-btn-title">计算简答 AI 纠错</span>
+          <span class="mode-btn-desc" id="descSubjective">接入 DeepSeek 智能批改</span>
+        </button>
+        <button class="mode-btn" id="btnStartWrong">
+          <span class="mode-btn-icon">📕</span>
+          <span class="mode-btn-title">错题库重练</span>
+          <span class="mode-btn-desc" id="descWrong">0 道待巩固 · 重刷后清零</span>
+        </button>
+        <button class="mode-btn" id="btnStartAll">
+          <span class="mode-btn-icon">🔀</span>
+          <span class="mode-btn-title">全部随机混刷</span>
+          <span class="mode-btn-desc" id="descAll">含全部题型</span>
+        </button>
+      </div>
+
+      <div class="card">
+        <div class="card-title">刷题筛选与选项</div>
+        <div class="field">
+          <label for="homeBankSelect">当前科目 / 题库（多科目一键切换）</label>
+          <select id="homeBankSelect"></select>
+        </div>
+        <div class="field">
+          <label for="chapterSelect">范围 / 章节</label>
+          <select id="chapterSelect">
+            <option value="__ALL__">全部章节</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="countSelect">每次抽题数量</label>
+          <select id="countSelect">
+            <option value="0">全部（打乱顺序）</option>
+            <option value="10">随机 10 题</option>
+            <option value="20">随机 20 题</option>
+            <option value="30">随机 30 题</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="card" id="homeTipCard">
+        <div class="card-title" style="display:flex;align-items:center;justify-content:space-between">
+          <span>💡 使用提示</span>
+          <button class="btn ghost sm" id="btnOpenWrongManager">管理错题库 →</button>
+        </div>
+        <div class="hint" style="font-size:13px;line-height:1.6">
+          • 客观题（单选/多选/判断/填空）支持离线随机刷题与本地自动判分。<br />
+          • 计算/简答/设计题可先写下思路或元件通路，再点击 <b>DeepSeek AI 纠错</b> 获取得分、遗漏点与背诵口诀。<br />
+          • 手机浏览器菜单点击 <b>“添加到主屏幕”</b> 可像原生 App 一样全屏离线使用。
+        </div>
+      </div>
+    </section>
+
+    <!-- View 2: Quiz -->
+    <section id="view-quiz" class="view">
+      <div id="quizEmpty" class="card empty-state">
+        <div class="big">📚</div>
+        <div>当前没有进行中的刷题会话</div>
+        <div style="margin-top:12px">
+          <button class="btn primary" id="btnGoHomeFromQuiz">返回选择刷题模式</button>
+        </div>
+      </div>
+
+      <div id="quizActive" style="display:none">
+        <div class="progress-wrap">
+          <div class="progress-meta">
+            <span style="display:inline-flex;align-items:center;gap:8px">
+              <button class="btn ghost sm" id="btnQuizBackHome" style="padding:3px 9px;font-size:12px">← 返回</button>
+              <span id="quizModeLabel">随机刷题</span>
+            </span>
+            <span id="quizCounter">1 / 10</span>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill" id="quizProgressFill"></div>
+          </div>
+        </div>
+
+        <div class="card" id="questionCard">
+          <div class="q-meta">
+            <span class="chip" id="qChapter">作业 1</span>
+            <span class="chip muted" id="qType">单选</span>
+            <span class="chip warn" id="qDupBadge" style="display:none">原卷重复题</span>
+            <span class="chip warn" id="qRefBadge" style="display:none">原卷缺印答案</span>
+            <button class="btn ghost sm" id="btnToggleWrongQ" style="margin-left:auto">+ 错题</button>
+            <button class="btn ghost sm" id="btnStar">☆ 收藏</button>
+          </div>
+
+          <div class="q-prompt" id="qPrompt"></div>
+          <div class="q-images" id="qImages"></div>
+          <div id="qNoteBox" class="notice warn" style="display:none"></div>
+
+          <!-- Interaction area -->
+          <div id="qInteractive"></div>
+
+          <!-- Feedback / Answer / AI Result -->
+          <div id="qFeedback"></div>
+        </div>
+
+        <div class="btn-group quiz-actions" id="quizActions">
+          <button class="btn" id="btnPrevQ">← 上一题</button>
+          <button class="btn primary" id="btnNextQ">下一题 →</button>
+        </div>
+      </div>
+
+      <div id="quizSummary" class="card" style="display:none;text-align:center">
+        <div style="font-size:40px;margin-bottom:4px">🎉</div>
+        <h3 style="margin:0 0 8px">本轮练习完成！</h3>
+        <div id="summaryText" class="hint" style="font-size:14px;margin-bottom:16px"></div>
+        <div class="btn-group">
+          <button class="btn" id="btnSummaryHome">返回首页</button>
+          <button class="btn primary" id="btnSummaryRetry">再练一轮</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- View 2.5: Wrong Question Bank -->
+    <section id="view-wrong" class="view">
+      <div class="card">
+        <div class="card-title">
+          <span>📕 当前科目错题库</span>
+          <span class="chip danger" id="wrongTotalBadge">0 题</span>
+        </div>
+        <div class="stats-grid" style="grid-template-columns:repeat(3,1fr);margin-bottom:12px">
+          <div class="stat-box">
+            <div class="stat-num danger" id="wrongStatAll">0</div>
+            <div class="stat-label">全部错题</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-num" id="wrongStatObj">0</div>
+            <div class="stat-label">选填判</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-num warn" id="wrongStatSubj">0</div>
+            <div class="stat-label">计算简答</div>
+          </div>
+        </div>
+        <div class="btn-group" style="margin-bottom:8px">
+          <button class="btn primary sm" id="btnWrongPracticeAll">🎲 全部重练</button>
+          <button class="btn sm" id="btnWrongPracticeObj">选填判重练</button>
+          <button class="btn sm" id="btnWrongPracticeSubj">简答重练</button>
+        </div>
+        <div class="btn-group">
+          <button class="btn ghost sm" id="btnWrongClearAll">清空当前科目错题库</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">错题列表（可单题重做或移出）</div>
+        <div class="field">
+          <input type="text" id="wrongSearchInput" placeholder="搜索错题题干、章节或答案…" />
+        </div>
+        <div class="filter-pills" id="wrongFilterPills">
+          <button class="pill active" data-wfilter="all">全部</button>
+          <button class="pill" data-wfilter="objective">选填判</button>
+          <button class="pill" data-wfilter="subjective">计算简答</button>
+          <button class="pill" data-wfilter="star">同时收藏</button>
+        </div>
+        <div id="wrongList"></div>
+      </div>
+    </section>
+
+    <!-- View 3: Bank Manager -->
+    <section id="view-bank" class="view">
+      <div class="card">
+        <div class="card-title">
+          <span>当前题库</span>
+          <span class="chip muted" id="bankCountBadge">0 题</span>
+        </div>
+        <div class="field">
+          <select id="bankSelect"></select>
+        </div>
+        <div class="btn-group" style="margin-bottom:8px">
+          <button class="btn primary sm" id="btnImportFile">📥 导入 JSON</button>
+          <button class="btn sm" id="btnExportBank">📤 导出 JSON</button>
+          <button class="btn ghost sm" id="btnDeleteBank">🗑 删除</button>
+        </div>
+        <input type="file" id="fileInputJson" accept=".json,application/json" style="display:none" />
+        <details style="margin-top:8px">
+          <summary style="font-size:13px;font-weight:600;color:var(--primary);cursor:pointer">粘贴 JSON 文本导入 / 恢复内置题库</summary>
+          <div style="margin-top:8px">
+            <textarea id="pasteJsonInput" placeholder='{"title":"我的题库","questions":[...]}' style="min-height:96px;font-size:12px" class="mono"></textarea>
+            <div class="btn-group" style="margin-top:8px">
+              <button class="btn primary sm" id="btnImportPaste">解析并导入</button>
+              <button class="btn ghost sm" id="btnRestoreDefault">恢复示例题库（飞机电气系统）</button>
+            </div>
+          </div>
+        </details>
+      </div>
+
+      <div class="card">
+        <div class="card-title">题库浏览与检索</div>
+        <div class="field">
+          <input type="text" id="searchInput" placeholder="搜索题干、选项、知识点或标签…" />
+        </div>
+        <div class="filter-pills" id="filterPills">
+          <button class="pill active" data-filter="all">全部</button>
+          <button class="pill" data-filter="objective">选填判</button>
+          <button class="pill" data-filter="subjective">计算简答</button>
+          <button class="pill" data-filter="wrong">错题本</button>
+          <button class="pill" data-filter="star">已收藏</button>
+        </div>
+        <div id="bankList"></div>
+      </div>
+    </section>
+
+    <!-- View 4: Settings -->
+    <section id="view-settings" class="view">
+      <div class="card">
+        <div class="card-title">🤖 DeepSeek API 配置</div>
+        <div class="notice info" style="font-size:12.5px">
+          API Key <b>仅保存在你本机浏览器的 localStorage</b> 中，不会上传到任何第三方服务器；请求由浏览器直接发送至你填写的接口地址。
+        </div>
+        <div class="field">
+          <label for="cfgBaseUrl">API Base URL（兼容 OpenAI 格式）</label>
+          <input type="url" id="cfgBaseUrl" placeholder="https://api.deepseek.com" />
+        </div>
+        <div class="field">
+          <label for="cfgApiKey">API Key</label>
+          <input type="text" id="cfgApiKey" class="secret-masked" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="点击下方「粘贴」或手动输入 sk-..." />
+          <div class="key-actions">
+            <button class="btn sm" id="btnPasteKey" type="button">📋 粘贴</button>
+            <button class="btn sm" id="btnToggleKey" type="button">👁 显示</button>
+            <button class="btn ghost sm" id="btnClearKey" type="button">清空</button>
+          </div>
+        </div>
+        <div class="field">
+          <label for="cfgModelPreset">模型选择</label>
+          <select id="cfgModelPreset">
+            <option value="deepseek-chat">Flash（deepseek-chat · 快速批改）</option>
+            <option value="deepseek-reasoner">Pro（deepseek-reasoner · 深度推理）</option>
+            <option value="__CUSTOM__">自定义模型名</option>
+          </select>
+          <div class="hint">官方 DeepSeek API 模型名：Flash 对应 <code>deepseek-chat</code>，Pro 对应 <code>deepseek-reasoner</code>；若使用第三方中转站，可选「自定义模型名」填入对应 ID。</div>
+        </div>
+        <div class="field" id="customModelField" style="display:none">
+          <label for="cfgModelCustom">自定义模型名</label>
+          <input type="text" id="cfgModelCustom" placeholder="例如 flash、pro 或 deepseek-chat" />
+        </div>
+        <div class="field">
+          <label for="cfgSystemPrompt">DeepSeek 批改提示词（System Prompt）</label>
+          <textarea id="cfgSystemPrompt" style="min-height:130px;font-size:12.5px" placeholder="留空则使用默认阅卷提示词…"></textarea>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:6px">
+            <span class="hint" style="margin:0">建议保留 JSON 字段（<code>score</code>、<code>verdict</code>、<code>hits</code>、<code>missing</code>、<code>improved_answer</code>、<code>memory_tip</code>）以正确展示评分卡片。</span>
+            <button class="btn ghost sm" id="btnResetPrompt" type="button" style="white-space:nowrap">恢复默认</button>
+          </div>
+        </div>
+        <div class="btn-group">
+          <button class="btn primary" id="btnSaveAi">保存配置</button>
+          <button class="btn" id="btnTestAi">测试连接</button>
+        </div>
+        <div id="aiTestResult" style="margin-top:10px"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">🎨 外观与数据</div>
+        <div class="field">
+          <label for="cfgTheme">主题模式</label>
+          <select id="cfgTheme">
+            <option value="auto">跟随系统</option>
+            <option value="light">浅色模式</option>
+            <option value="dark">深色模式</option>
+          </select>
+        </div>
+        <div class="row">
+          <div>
+            <div class="label">液态玻璃效果</div>
+            <div class="hint">SVG 折射 + 磨砂浮层 + 动态高光（灵感源自 liquid-glass-react）</div>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="toggleLiquidGlass" checked />
+            <span class="slider"></span>
+          </label>
+        </div>
+        <div class="divider"></div>
+        <div class="btn-group">
+          <button class="btn danger" id="btnResetProgress">清空当前题库进度与错题</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">关于</div>
+        <div class="hint" style="font-size:12.5px;line-height:1.6">
+          Sora的复习题 v1.0.9（通用多科目 · 液态玻璃离线版）<br />
+          支持任意学科题库导入：单选（<code>single</code>）、多选（<code>multi</code>）、判断（<code>judge</code>）、填空（<code>blank</code>）、计算（<code>calc</code>）、简答/设计（<code>short</code>）。<br />
+          题库格式与交接扩展说明见项目根目录 <code>AGENTS.md</code>。
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Bottom Navigation -->
+  <nav class="bottom-nav">
+    <button class="nav-btn active" data-tab="home">
+      <span class="ico">🏠</span><span>刷题</span>
+    </button>
+    <button class="nav-btn" data-tab="bank">
+      <span class="ico">📚</span><span>题库</span>
+    </button>
+    <button class="nav-btn" data-tab="settings">
+      <span class="ico">⚙️</span><span>设置</span>
+    </button>
+  </nav>
+
+  <!-- Image Lightbox -->
+  <div class="lightbox" id="lightbox">
+    <img id="lightboxImg" src="" alt="原图放大预览" />
+  </div>
+
+  <!-- Toast -->
+  <div class="toast" id="toast"></div>
+
+  <script src="./data/default-bank.js"></script>
+  <script src="./js/storage.js"></script>
+  <script src="./js/validator.js"></script>
+  <script src="./js/grader.js"></script>
+  <script src="./js/deepseek.js"></script>
+  <script src="./js/liquid-glass.js"></script>
+  <script src="./js/app.js"></script>
+</body>
+</html>

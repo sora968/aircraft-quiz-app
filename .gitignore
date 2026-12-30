@@ -1,0 +1,9 @@
+dist/
+android/build/
+android/build-*/
+android/studyquiz-release.jks
+android/keystore.pass
+*.apk
+*.idsig
+.DS_Store
+Thumbs.db

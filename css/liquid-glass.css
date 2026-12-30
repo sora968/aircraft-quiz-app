@@ -1,0 +1,314 @@
+/* === Liquid Glass Design Layer (inspired by rdev/liquid-glass-react) === */
+:root {
+  --lg-surface: rgba(255, 255, 255, 0.56);
+  --lg-surface-strong: rgba(255, 255, 255, 0.68);
+  --lg-surface-soft: rgba(255, 255, 255, 0.42);
+  --lg-border: rgba(255, 255, 255, 0.72);
+  --lg-border-outer: rgba(15, 23, 42, 0.08);
+  --lg-sheen: rgba(255, 255, 255, 0.68);
+  --lg-shadow:
+    0 10px 30px rgba(30, 64, 175, 0.09),
+    0 2px 8px rgba(15, 23, 42, 0.05),
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.35),
+    inset 1px 0 0 rgba(255, 255, 255, 0.45);
+  --lg-dock-shadow:
+    0 12px 36px rgba(15, 23, 42, 0.14),
+    0 2px 8px rgba(30, 64, 175, 0.1),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.4);
+  --lg-orb-1: rgba(59, 130, 246, 0.34);
+  --lg-orb-2: rgba(14, 165, 233, 0.28);
+  --lg-orb-3: rgba(139, 92, 246, 0.24);
+  --lg-orb-4: rgba(16, 185, 129, 0.18);
+  --lg-chrome-a: rgba(96, 165, 250, 0.26);
+  --lg-chrome-b: rgba(192, 132, 252, 0.2);
+}
+
+[data-theme="dark"] {
+  --lg-surface: rgba(19, 28, 49, 0.56);
+  --lg-surface-strong: rgba(20, 31, 56, 0.72);
+  --lg-surface-soft: rgba(26, 38, 66, 0.44);
+  --lg-border: rgba(255, 255, 255, 0.18);
+  --lg-border-outer: rgba(0, 0, 0, 0.35);
+  --lg-sheen: rgba(147, 197, 253, 0.22);
+  --lg-shadow:
+    0 12px 32px rgba(0, 0, 0, 0.42),
+    0 2px 8px rgba(0, 0, 0, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.06),
+    inset 1px 0 0 rgba(255, 255, 255, 0.12);
+  --lg-dock-shadow:
+    0 14px 40px rgba(0, 0, 0, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.26),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.08);
+  --lg-orb-1: rgba(59, 130, 246, 0.28);
+  --lg-orb-2: rgba(6, 182, 212, 0.22);
+  --lg-orb-3: rgba(139, 92, 246, 0.24);
+  --lg-orb-4: rgba(16, 185, 129, 0.16);
+  --lg-chrome-a: rgba(96, 165, 250, 0.2);
+  --lg-chrome-b: rgba(167, 139, 250, 0.16);
+}
+
+/* Ambient fluid backdrop so refraction/blur feels genuinely liquid */
+.lg-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background: linear-gradient(155deg, #eef4ff 0%, #f4f7fb 45%, #f0f2ff 100%);
+  transition: opacity 0.25s ease;
+}
+
+[data-theme="dark"] .lg-backdrop {
+  background: linear-gradient(155deg, #070d1c 0%, #0b1326 48%, #101630 100%);
+}
+
+html[data-glass="off"] .lg-backdrop {
+  opacity: 0;
+  display: none;
+}
+
+.lg-orb {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(56px);
+  will-change: transform;
+  opacity: 0.9;
+}
+
+.lg-orb-1 {
+  width: 300px;
+  height: 300px;
+  top: -70px;
+  left: -60px;
+  background: radial-gradient(circle, var(--lg-orb-1), transparent 70%);
+  animation: lgFloat1 18s ease-in-out infinite alternate;
+}
+
+.lg-orb-2 {
+  width: 280px;
+  height: 280px;
+  top: 18%;
+  right: -85px;
+  background: radial-gradient(circle, var(--lg-orb-2), transparent 70%);
+  animation: lgFloat2 22s ease-in-out infinite alternate;
+}
+
+.lg-orb-3 {
+  width: 320px;
+  height: 320px;
+  bottom: 10%;
+  left: -90px;
+  background: radial-gradient(circle, var(--lg-orb-3), transparent 70%);
+  animation: lgFloat3 20s ease-in-out infinite alternate;
+}
+
+.lg-orb-4 {
+  width: 240px;
+  height: 240px;
+  bottom: -40px;
+  right: -40px;
+  background: radial-gradient(circle, var(--lg-orb-4), transparent 70%);
+  animation: lgFloat1 24s ease-in-out infinite alternate-reverse;
+}
+
+@keyframes lgFloat1 {
+  from { transform: translate3d(0, 0, 0) scale(1); }
+  to { transform: translate3d(28px, 34px, 0) scale(1.08); }
+}
+
+@keyframes lgFloat2 {
+  from { transform: translate3d(0, 0, 0) scale(1.02); }
+  to { transform: translate3d(-32px, 26px, 0) scale(0.94); }
+}
+
+@keyframes lgFloat3 {
+  from { transform: translate3d(0, 0, 0) scale(0.96); }
+  to { transform: translate3d(34px, -28px, 0) scale(1.06); }
+}
+
+/* Keep app shell above ambient orbs */
+.app-shell {
+  position: relative;
+  z-index: 1;
+  padding-bottom: calc(var(--nav-h) + var(--safe-b) + 34px);
+}
+
+/* Core Liquid Glass treatment */
+html:not([data-glass="off"]) .card,
+html:not([data-glass="off"]) .mode-btn:not(.primary):not(.ai),
+html:not([data-glass="off"]) .wrong-card,
+html:not([data-glass="off"]) .q-list-item,
+html:not([data-glass="off"]) .option-item:not(.selected):not(.correct):not(.wrong),
+html:not([data-glass="off"]) .ai-card {
+  position: relative;
+  overflow: hidden;
+  background: var(--lg-surface);
+  border: 1px solid var(--lg-border);
+  box-shadow: var(--lg-shadow);
+  -webkit-backdrop-filter: blur(22px) saturate(185%);
+  backdrop-filter: blur(22px) saturate(185%);
+}
+
+/* Specular rim + interactive sheen overlay */
+html:not([data-glass="off"]) .card::before,
+html:not([data-glass="off"]) .mode-btn::before,
+html:not([data-glass="off"]) .wrong-card::before,
+html:not([data-glass="off"]) .q-list-item::before,
+html:not([data-glass="off"]) .option-item::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background:
+    linear-gradient(135deg, var(--lg-chrome-a) 0%, transparent 32%, transparent 68%, var(--lg-chrome-b) 100%);
+  opacity: 0.38;
+  transition: opacity 0.2s ease;
+}
+
+html:not([data-glass="off"]) .lg-lit::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: radial-gradient(
+    220px circle at var(--lg-x, 50%) var(--lg-y, 50%),
+    var(--lg-sheen),
+    transparent 65%
+  );
+  opacity: 0.55;
+  transition: opacity 0.2s ease;
+}
+
+html:not([data-glass="off"]) .card > *,
+html:not([data-glass="off"]) .mode-btn > *,
+html:not([data-glass="off"]) .wrong-card > *,
+html:not([data-glass="off"]) .q-list-item > *,
+html:not([data-glass="off"]) .option-item > * {
+  position: relative;
+  z-index: 1;
+}
+
+/* Elastic glass buttons */
+html:not([data-glass="off"]) .mode-btn.primary {
+  background: linear-gradient(135deg, rgba(29, 78, 216, 0.86), rgba(2, 132, 199, 0.84));
+  border: 1px solid rgba(255, 255, 255, 0.42);
+  box-shadow:
+    0 12px 26px rgba(29, 78, 216, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.55),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.16);
+  -webkit-backdrop-filter: blur(18px) saturate(180%);
+  backdrop-filter: blur(18px) saturate(180%);
+}
+
+html:not([data-glass="off"]) .mode-btn.ai {
+  background: linear-gradient(135deg, rgba(15, 118, 110, 0.86), rgba(2, 132, 199, 0.84));
+  border: 1px solid rgba(255, 255, 255, 0.42);
+  box-shadow:
+    0 12px 26px rgba(15, 118, 110, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.55),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.16);
+  -webkit-backdrop-filter: blur(18px) saturate(180%);
+  backdrop-filter: blur(18px) saturate(180%);
+}
+
+html:not([data-glass="off"]) .stat-box {
+  background: var(--lg-surface-soft);
+  border: 1px solid var(--lg-border);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55);
+}
+
+html:not([data-glass="off"]) .btn:not(.primary):not(.success):not(.danger) {
+  background: var(--lg-surface-strong);
+  border-color: var(--lg-border);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.65), 0 2px 6px rgba(15, 23, 42, 0.05);
+}
+
+html:not([data-glass="off"]) select,
+html:not([data-glass="off"]) input[type="text"],
+html:not([data-glass="off"]) input[type="password"],
+html:not([data-glass="off"]) input[type="url"],
+html:not([data-glass="off"]) input[type="number"],
+html:not([data-glass="off"]) textarea {
+  background: var(--lg-surface-soft);
+  border-color: var(--lg-border);
+}
+
+/* Floating iOS 26-style Liquid Glass Bottom Dock */
+html:not([data-glass="off"]) .bottom-nav {
+  left: 12px;
+  right: 12px;
+  bottom: calc(10px + var(--safe-b));
+  height: var(--nav-h);
+  padding-bottom: 0;
+  border-radius: 28px;
+  background: var(--lg-surface-strong);
+  border: 1px solid var(--lg-border);
+  box-shadow: var(--lg-dock-shadow);
+  -webkit-backdrop-filter: blur(26px) saturate(210%);
+  backdrop-filter: blur(26px) saturate(210%);
+  max-width: 576px;
+}
+
+html:not([data-glass="off"]) .nav-btn {
+  border-radius: 22px;
+  margin: 5px 4px;
+  transition: background 0.2s ease, transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1), color 0.18s ease;
+}
+
+html:not([data-glass="off"]) .nav-btn:active {
+  transform: scale(0.92);
+}
+
+html:not([data-glass="off"]) .nav-btn.active {
+  background: var(--primary-soft);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.65);
+}
+
+html:not([data-glass="off"]) .pill {
+  background: var(--lg-surface-soft);
+  border-color: var(--lg-border);
+  -webkit-backdrop-filter: blur(12px) saturate(160%);
+  backdrop-filter: blur(12px) saturate(120%);
+}
+
+html:not([data-glass="off"]) .pill.active {
+  background: var(--primary);
+  border-color: transparent;
+}
+
+html:not([data-glass="off"]) .answer-panel:not(.ok):not(.bad) {
+  background: var(--lg-surface-soft);
+  border-color: var(--lg-border);
+}
+
+/* Smooth glass toast above floating dock */
+html:not([data-glass="off"]) .toast {
+  bottom: calc(var(--nav-h) + var(--safe-b) + 28px);
+  background: rgba(15, 23, 42, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+  -webkit-backdrop-filter: blur(18px) saturate(180%);
+  backdrop-filter: blur(18px) saturate(180%);
+}
+
+/* Elastic press feel */
+html:not([data-glass="off"]) .mode-btn:active,
+html:not([data-glass="off"]) .btn:active,
+html:not([data-glass="off"]) .option-item:active {
+  transform: scale(0.975);
+}
+html:not([data-glass="off"]) .mode-btn,
+html:not([data-glass="off"]) .btn,
+html:not([data-glass="off"]) .option-item {
+  transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), border-color 0.15s ease, background 0.18s ease, box-shadow 0.2s ease;
+}
+
+/* Respect reduced motion preference */
+@media (prefers-reduced-motion: reduce) {
+  .lg-orb { animation: none !important; }
+}

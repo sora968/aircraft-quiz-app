@@ -1,0 +1,24 @@
+{
+  "version": "1.0.9-788243ee7357",
+  "appVersion": "1.0.9",
+  "files": [
+    "assets/icon.svg",
+    "assets/images/fig_flap.png",
+    "assets/images/fig_ice_scan_light.png",
+    "assets/images/fig_taxi_light.png",
+    "assets/images/fig_trim_tab.png",
+    "css/app.css",
+    "css/liquid-glass.css",
+    "data/aircraft-electrical-system.json",
+    "data/default-bank.js",
+    "index.html",
+    "js/app.js",
+    "js/deepseek.js",
+    "js/grader.js",
+    "js/liquid-glass.js",
+    "js/storage.js",
+    "js/validator.js",
+    "manifest.json",
+    "sw.js"
+  ]
+}
