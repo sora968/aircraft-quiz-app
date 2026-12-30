@@ -2,7 +2,7 @@
 
 一个通用多科目、零依赖、手机端友好的离线刷题与 AI 纠错程序，内置《飞机电气系统》作为示例题库（71 题），可随时导入任意其他学科的 JSON 题库并在首页一键切换科目。
 
-> GitHub 仓库：<https://github.com/sora968/aircraft-quiz-app> ｜ 网页版：<https://sora968.github.io/aircraft-quiz-app/>
+> GitHub 仓库：<https://github.com/sora968/aircraft-quiz-app> ｜ 网页版：<https://sora968.github.io/aircraft-quiz-app/> ｜ APK 下载：<https://github.com/sora968/aircraft-quiz-app/releases/latest>
 
 ## 功能亮点
 
@@ -18,7 +18,7 @@
 2. **手机端使用（推荐）**：
    - 方式 A（局域网临时体验）：在项目目录运行 `python -m http.server 8080`，手机连接同一 Wi-Fi 后浏览器访问 `http://电脑局域网IP:8080`。
    - 方式 B（长期离线使用）：将整个文件夹部署到 GitHub Pages / Cloudflare Pages / Vercel（自动 HTTPS），手机打开网址后添加到主屏幕即可。
-   - 方式 C（Android 安装包）：安装 `dist/sora-review-v1.0.9.apk`（`versionCode=10` / `versionName=1.0.9`）。应用启动时会自动检查 GitHub 上的 `hot-update.json` 实现热更新；从旧版本（1.0.8 及以前）升级时，首次启动会自动把原有学习记录迁移到新的存储源。
+   - 方式 C（Android 安装包）：安装 `dist/sora-review-v1.0.9.apk`（或从 [Releases](https://github.com/sora968/aircraft-quiz-app/releases/latest) 下载，`versionCode=10` / `versionName=1.0.9`）。应用启动时会自动检查 GitHub 上的 `hot-update.json` 实现热更新；从旧版本（1.0.8 及以前）升级时，首次启动会自动把原有学习记录迁移到新的存储源。
 3. **配置 DeepSeek AI 纠错**：
    - 打开底部 **「设置」** → 填入你的 DeepSeek API Key（默认地址 `https://api.deepseek.com`，模型 `deepseek-chat`）→ 点击 **「测试连接」**。
    - API Key 仅保存在你的本机浏览器中。

@@ -238,6 +238,7 @@ powershell -ExecutionPolicy Bypass -File .\android\build-apk.ps1
 ### 7.4 交接更新记录（2026-12-30，v1.0.9 热更新版）
 
 - 已接入 Android 热更新（虚拟 HTTPS 源 + `hot_www` 覆盖 + 旧 `file://` 数据迁移），详见 §8；源码托管于 `https://github.com/sora968/aircraft-quiz-app`（`main` 分支），网页版可通过 `https://sora968.github.io/aircraft-quiz-app/` 访问。
+- GitHub Release `v1.0.9` 已发布并附带 `sora-review-v1.0.9.apk` 安装包（`https://github.com/sora968/aircraft-quiz-app/releases/tag/v1.0.9`）；Pages 与 `raw.githubusercontent.com` 两个清单地址均可访问。
 - 新增 `hot-update.json`、`tools/generate_hot_update.py`、`.github/workflows/refresh-hot-update.yml`；`.gitignore` 已排除 `dist/`、`android/build-*/`、签名密钥库与 APK。
 - 已生成并通过 `aapt2 dump badging` / `apksigner verify --print-certs` 校验的 APK：`dist\sora-review-v1.0.9.apk`，约 2.08 MB，Android `versionCode=10` / `versionName=1.0.9`；包内 `sw.js` 缓存版本为 `study-quiz-v13`。
 - 底部导航固定为「刷题 / 题库 / 设置」，错题库和答题页通过页面内按钮进入，不作为底部导航标签。
